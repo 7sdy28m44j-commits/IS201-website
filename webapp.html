@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Jungle Tic-Tac-Toe</title>
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            display: grid;
+            place-items: center;
+            padding: 1rem;
+            background: linear-gradient(#a9dfc5, #edecaa 60%, #70a962);
+            color: #213e27;
+            font: 1rem/1.5 system-ui, sans-serif;
+            isolation: isolate;
+        }
+
+        .jungle {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            pointer-events: none;
+            background:
+                radial-gradient(ellipse 29vw 20vh at 3% 103%, #245e3b 98%, transparent),
+                radial-gradient(ellipse 25vw 24vh at 99% 105%, #245e3b 98%, transparent),
+                radial-gradient(ellipse 26vw 19vh at 14% 102%, #468847 98%, transparent),
+                radial-gradient(ellipse 28vw 19vh at 86% 101%, #468847 98%, transparent),
+                radial-gradient(ellipse 17vw 18vh at 3% 1%, #225b3b 98%, transparent),
+                radial-gradient(ellipse 20vw 19vh at 99% 0%, #225b3b 98%, transparent),
+                radial-gradient(ellipse 25vw 13vh at 19% 0%, #418747 98%, transparent),
+                radial-gradient(ellipse 25vw 16vh at 83% 0%, #418747 98%, transparent),
+                radial-gradient(ellipse 16vw 18vh at 2% 10%, #68a450 98%, transparent),
+                radial-gradient(ellipse 15vw 19vh at 98% 10%, #68a450 98%, transparent),
+                linear-gradient(95deg, transparent 6%, #795338 6% 9%, transparent 9%),
+                linear-gradient(85deg, transparent 91%, #795338 91% 94%, transparent 94%);
+        }
+
+        main {
+            width: min(100%, 26rem);
+            padding: clamp(1rem, 5vw, 2rem);
+            border-radius: 1.5rem;
+            border: 2px solid #a3bb77;
+            background: #fff9e7;
+            box-shadow: 0 1rem 3rem #16332f38;
+            text-align: center;
+        }
+
+        h1 { margin: 0; font-size: clamp(1.5rem, 6vw, 2rem); }
+        #status { min-height: 3em; margin: 0.5rem 0 1rem; }
+
+        .scoreboard {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 0.5rem;
+            margin: 0 0 1rem;
+        }
+
+        .scoreboard div {
+            padding: 0.5rem 0.25rem;
+            border-radius: 0.75rem;
+            background: #e7edcc;
+        }
+
+        .scoreboard div:nth-child(2) { background: #f8dfdf; }
+        .scoreboard dt { font-size: 0.875rem; }
+        .scoreboard dd { margin: 0; font-size: 1.25rem; font-weight: 750; }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 0.5rem;
+        }
+
+        button { font: inherit; cursor: pointer; }
+        button:focus-visible { outline: 3px solid #845101; outline-offset: 2px; }
+
+        .cell {
+            aspect-ratio: 1;
+            display: grid;
+            place-items: center;
+            padding: 0;
+            border: 1px solid #b8cb8a;
+            border-radius: 0.75rem;
+            background: #ecf1da;
+            font-size: clamp(1.75rem, 9vw, 3.25rem);
+            line-height: 1;
+        }
+
+        .cell:not([aria-disabled="true"]):hover,
+        .cell[data-mark="X"] { background: #dcebb8; }
+        .cell[data-mark="O"] { background: #f8dfdf; }
+        .cell.winner {
+            background: #ffe29a;
+            box-shadow: inset 0 0 0 2px #9d6818;
+        }
+        .cell[aria-disabled="true"] { cursor: default; }
+
+        #reset {
+            margin-top: 1.25rem;
+            padding: 0.6rem 1.2rem;
+            border: 0;
+            border-radius: 0.6rem;
+            background: #165d51;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="jungle" aria-hidden="true"></div>
+    <main>
+        <h1>Jungle Tic-Tac-Toe</h1>
+        <p id="status" role="status">You’re the parrot and you go first. Pick an empty square.</p>
+        <dl class="scoreboard" aria-label="Scoreboard">
+            <div><dt><span aria-hidden="true">🦜</span> You</dt><dd id="score-you">0</dd></div>
+            <div><dt><span aria-hidden="true">🦩</span> Computer</dt><dd id="score-computer">0</dd></div>
+            <div><dt>Draws</dt><dd id="score-draws">0</dd></div>
+        </dl>
+        <div class="board" role="group" aria-label="Tic-tac-toe board">
+            <button class="cell" type="button" aria-label="Top left, empty"></button>
+            <button class="cell" type="button" aria-label="Top middle, empty"></button>
+            <button class="cell" type="button" aria-label="Top right, empty"></button>
+            <button class="cell" type="button" aria-label="Middle left, empty"></button>
+            <button class="cell" type="button" aria-label="Center, empty"></button>
+            <button class="cell" type="button" aria-label="Middle right, empty"></button>
+            <button class="cell" type="button" aria-label="Bottom left, empty"></button>
+            <button class="cell" type="button" aria-label="Bottom middle, empty"></button>
+            <button class="cell" type="button" aria-label="Bottom right, empty"></button>
+        </div>
+        <button id="reset" type="button">New game</button>
+    </main>
+
+    <script>
+        const winningLines = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8],
+            [0, 3, 6], [1, 4, 7], [2, 5, 8],
+            [0, 4, 8], [2, 4, 6]
+        ];
+        const cells = Array.from(document.querySelectorAll('.cell'));
+        const positions = cells.map(cell => cell.getAttribute('aria-label').split(',')[0]);
+        const status = document.getElementById('status');
+        const openingPrompt = status.textContent;
+        const board = Array(9).fill('');
+        const birds = {
+            X: { icon: '🦜', label: 'your parrot' },
+            O: { icon: '🦩', label: 'computer’s flamingo' }
+        };
+        const scores = { you: 0, computer: 0, draws: 0 };
+        let computerTimer;
+        let turn = 'X';
+        let finished = false;
+
+        function render(winningLine = []) {
+            cells.forEach((cell, index) => {
+                const mark = board[index];
+                const bird = birds[mark];
+                cell.textContent = bird?.icon ?? '';
+                cell.dataset.mark = mark;
+                cell.setAttribute('aria-label', positions[index] + ', ' + (bird?.label ?? 'empty'));
+                cell.setAttribute('aria-disabled', Boolean(mark) || turn === 'O' || finished);
+                cell.classList.toggle('winner', winningLine.includes(index));
+            });
+        }
+
+        function finishRound(result, message) {
+            finished = true;
+            scores[result] += 1;
+            document.getElementById('score-' + result).textContent = scores[result];
+            status.textContent = message;
+        }
+
+        function play(index) {
+            board[index] = turn;
+            const winningLine = winningLines.find(line => line.every(spot => board[spot] === turn));
+
+            if (winningLine) {
+                if (turn === 'X') {
+                    finishRound('you', 'You win!');
+                } else {
+                    finishRound('computer', 'The flamingo wins!');
+                }
+            } else if (board.every(Boolean)) {
+                finishRound('draws', 'It’s a draw!');
+            } else {
+                turn = turn === 'X' ? 'O' : 'X';
+                status.textContent = turn === 'O' ? 'The flamingo is choosing a square…' : 'Your turn. Pick an empty square.';
+            }
+
+            render(winningLine);
+        }
+
+        function computerMove() {
+            const emptySpots = board.flatMap((mark, index) => mark ? [] : [index]);
+            const finishingSpot = mark => emptySpots.find(index => winningLines.some(line =>
+                line.includes(index) && line.every(spot => spot === index || board[spot] === mark)
+            ));
+
+            const index = finishingSpot('O') ?? finishingSpot('X') ??
+                emptySpots[Math.floor(Math.random() * emptySpots.length)];
+            play(index);
+        }
+
+        cells.forEach((cell, index) => {
+            cell.addEventListener('click', () => {
+                if (finished || turn !== 'X' || board[index]) return;
+
+                play(index);
+                if (!finished) computerTimer = setTimeout(computerMove, 350);
+            });
+        });
+
+        document.getElementById('reset').addEventListener('click', () => {
+            clearTimeout(computerTimer);
+            board.fill('');
+            turn = 'X';
+            finished = false;
+            status.textContent = openingPrompt;
+            render();
+            cells[0].focus();
+        });
+
+        render();
+    </script>
+</body>
+</html>
