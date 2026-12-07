@@ -23,3 +23,9 @@ iframe {
     max-width: 1200px;
     overflow-x: auto;
 }
+
+.section p a {
+    color: #235344;
+    display: inline-block;
+    margin-right: 16px;
+}
